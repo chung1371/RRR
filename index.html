@@ -1928,10 +1928,9 @@
                             el.style.overflow = 'visible';
                             el.style.textOverflow = 'clip';
                             el.style.whiteSpace = 'normal';
-                            el.style.lineHeight = '1.45';
                         });
 
-                        // 修正小徽章、倍數標籤、分頁切換按鈕在 html2canvas 內的垂直置中
+                        // 修正小徽章、倍數標籤、分頁切換按鈕在 html2canvas 內的垂直置中 (補償中文字體基線下沉)
                         clonedArea.querySelectorAll('span, button').forEach(el => {
                             if (el.offsetParent === null) return;
                             const cls = el.className || '';
@@ -1939,28 +1938,31 @@
                                 el.style.display = 'inline-flex';
                                 el.style.alignItems = 'center';
                                 el.style.justifyContent = 'center';
-                                el.style.lineHeight = '1.2';
-                                el.style.paddingTop = '3px';
-                                el.style.paddingBottom = '4px';
+                                el.style.lineHeight = '1';
+                                el.style.paddingTop = '2px';
+                                el.style.paddingBottom = '7px';
                                 el.style.height = 'auto';
                                 el.style.overflow = 'visible';
                             }
                         });
 
-                        // 將所有可見的 <input> 替換為靜態 <div>，徹底解決手機瀏覽器截圖時輸入框文字下沉裁切的問題
+                        // 將所有可見的 <input> 替換為靜態 <div>，並精準垂直置中文字數字
                         clonedArea.querySelectorAll('input').forEach(inp => {
                             if (inp.offsetParent === null) return;
                             const val = inp.value.trim() || inp.placeholder || '';
                             const isPlaceholder = !inp.value.trim();
 
+                            const h = inp.offsetHeight || 36;
                             const div = clonedDoc.createElement('div');
                             div.className = inp.className;
                             div.style.display = 'flex';
                             div.style.alignItems = 'center';
-                            div.style.minHeight = (inp.offsetHeight || 36) + 'px';
-                            div.style.lineHeight = '1.4';
-                            div.style.paddingTop = '4px';
-                            div.style.paddingBottom = '5px';
+                            div.style.height = h + 'px';
+                            div.style.minHeight = h + 'px';
+                            div.style.lineHeight = '1';
+                            // 補償 html2canvas flex 中文字體偏下的特性，略增下方內距讓視覺完美置中
+                            div.style.paddingTop = '2px';
+                            div.style.paddingBottom = '7px';
                             div.style.whiteSpace = 'nowrap';
                             div.style.overflow = 'visible';
                             if (isPlaceholder) {
