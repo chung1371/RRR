@@ -734,10 +734,10 @@
         const addRBtn = document.getElementById('add-r-btn');
         const addRBtnText = document.getElementById('add-r-btn-text');
 
-        let maxRMultiple = 6; // 預設顯示 -2R ~ 6R
+        let maxRMultiple = 6; // 預設顯示 -3R ~ 6R
 
         function getRMultiples() {
-            const list = [-2, -1.5, -1, 0];
+            const list = [-3, -2, -1, 0];
             for (let r = 1; r <= maxRMultiple; r++) {
                 list.push(r);
             }
@@ -1922,6 +1922,31 @@
                             });
                         }
 
+                        // 修正 html2canvas 截圖時中文字體基線下沉與 truncate 裁切問題
+                        clonedArea.querySelectorAll('.truncate, .overflow-hidden').forEach(el => {
+                            el.classList.remove('truncate', 'overflow-hidden');
+                            el.style.overflow = 'visible';
+                            el.style.textOverflow = 'clip';
+                            el.style.whiteSpace = 'normal';
+                            el.style.lineHeight = '1.45';
+                        });
+
+                        // 修正小徽章、倍數標籤、分頁切換按鈕在 html2canvas 內的垂直置中
+                        clonedArea.querySelectorAll('span, button').forEach(el => {
+                            if (el.offsetParent === null) return;
+                            const cls = el.className || '';
+                            if (typeof cls === 'string' && (cls.includes('rounded-full') || cls.includes('rounded-md') || cls.includes('rounded-lg'))) {
+                                el.style.display = 'inline-flex';
+                                el.style.alignItems = 'center';
+                                el.style.justifyContent = 'center';
+                                el.style.lineHeight = '1.2';
+                                el.style.paddingTop = '3px';
+                                el.style.paddingBottom = '4px';
+                                el.style.height = 'auto';
+                                el.style.overflow = 'visible';
+                            }
+                        });
+
                         // 將所有可見的 <input> 替換為靜態 <div>，徹底解決手機瀏覽器截圖時輸入框文字下沉裁切的問題
                         clonedArea.querySelectorAll('input').forEach(inp => {
                             if (inp.offsetParent === null) return;
@@ -1933,10 +1958,11 @@
                             div.style.display = 'flex';
                             div.style.alignItems = 'center';
                             div.style.minHeight = (inp.offsetHeight || 36) + 'px';
-                            div.style.lineHeight = '1.3';
+                            div.style.lineHeight = '1.4';
+                            div.style.paddingTop = '4px';
+                            div.style.paddingBottom = '5px';
                             div.style.whiteSpace = 'nowrap';
-                            div.style.overflow = 'hidden';
-                            div.style.textOverflow = 'ellipsis';
+                            div.style.overflow = 'visible';
                             if (isPlaceholder) {
                                 div.style.color = '#475569';
                             }
