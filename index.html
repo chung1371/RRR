@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>股票 RRR 與倉位計算機</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Google Fonts (Inter & Noto Sans TC) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- 引入 Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- 引入 html2canvas 用於將結果匯出成圖片 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans TC', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen antialiased selection:bg-emerald-500 selection:text-white">
+
+    <!-- 頂部導覽列 -->
+    <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur-md sticky top-0 z-10">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="p-2 bg-emerald-500/10 border border-emerald-500/20 rounded-xl text-emerald-400">
+                    <i data-lucide="trending-up" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">股票 RRR 風險回報計算機</h1>
+                    <p class="text-xs text-slate-400 hidden sm:block">精準計算倉位大小與 1R ~ 10R 目標獲利點位</p>
+                </div>
+            </div>
+            <div class="flex items-center space-x-2">
+                <button onclick="resetForm()" class="px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 rounded-xl transition flex items-center gap-1.5">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">重置</span>
+                </button>
+                <button onclick="saveAsImage()" id="save-img-btn" class="px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-medium text-white bg-sky-600 hover:bg-sky-500 rounded-xl transition flex items-center gap-1.5 shadow-lg shadow-sky-500/20">
+                    <i data-lucide="image-down" class="w-4 h-4"></i>
+                    <span>儲存圖片</span>
+                </button>
+                <button onclick="copySummary()" class="px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-medium text-slate-950 bg-emerald-400 hover:bg-emerald-300 rounded-xl transition flex items-center gap-1.5 shadow-lg shadow-emerald-500/20">
+                    <i data-lucide="copy" class="w-4 h-4"></i>
+                    <span>複製結果</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 提示訊息框 (取代 alert) -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-800 border border-slate-700 text-white px-4 py-3 rounded-xl shadow-2xl flex items-center space-x-2.5">
+            <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-400"></i>
+            <span id="toast-msg" class="text-sm font-medium">已複製到剪貼簿！</span>
+        </div>
+    </div>
+
+    <!-- 主要內容區 -->
+    <main id="capture-area" class="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8 bg-slate-950">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            
+            <!-- 左側：參數輸入區 (佔 5 欄) -->
+            <div class="lg:col-span-5 space-y-6">
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl">
+                    <div class="flex items-center justify-between mb-5">
+                        <h2 class="text-base font-semibold text-white flex items-center gap-2">
+                            <i data-lucide="sliders" class="w-4 h-4 text-emerald-400"></i>
+                            <span>交易參數設定</span>
+                        </h2>
+                        <span id="direction-badge" class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-slate-800 text-slate-400">
+                            等待輸入
+                        </span>
+                    </div>
+
+                    <div class="space-y-4">
+                        <!-- 1. 題目 / 股票代號 -->
+                        <div>
+                            <label for="trade-title" class="block text-sm font-medium text-slate-300 mb-1.5">
+                                1. 交易題目 / 股票代號
+                            </label>
+                            <div class="relative">
+                                <input type="text" id="trade-title" placeholder="例如：NVDA 突破策略 或 0700.HK" 
+                                    class="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 rounded-xl px-4 py-3 text-white placeholder-slate-600 transition outline-none">
+                            </div>
+                        </div>
+
+                        <!-- 2. 買入價與止蝕價 -->
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label for="entry-price" class="block text-sm font-medium text-slate-300 mb-1.5">
+                                    2. 買入價 (Entry)
+                                </label>
+                                <input type="number" id="entry-price" step="any" min="0" placeholder="0.00" 
+                                    class="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 rounded-xl px-3.5 py-3 text-white placeholder-slate-600 transition outline-none font-mono">
+                            </div>
+                            <div>
+                                <label for="stop-price" class="block text-sm font-medium text-slate-300 mb-1.5">
+                                    止蝕價 (Stop)
+                                </label>
+                                <input type="number" id="stop-price" step="any" min="0" placeholder="0.00" 
+                                    class="w-full bg-slate-950 border border-slate-800 focus:border-rose-500 focus:ring-1 focus:ring-rose-500 rounded-xl px-3.5 py-3 text-white placeholder-slate-600 transition outline-none font-mono">
+                            </div>
+                        </div>
+
+                        <!-- 4. 風險金額 -->
+                        <div>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label for="risk-amount" class="block text-sm font-medium text-slate-300">
+                                    4. 單筆最大風險金額 (1R 虧損)
+                                </label>
+                                <span class="text-xs text-slate-500">用於計算股數</span>
+                            </div>
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-500 font-mono">$</span>
+                                <input type="number" id="risk-amount" step="any" min="0" placeholder="例如：1000" 
+                                    class="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 rounded-xl pl-8 pr-4 py-3 text-white placeholder-slate-600 transition outline-none font-mono">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 核心計算結果卡片 -->
+                    <div class="mt-6 pt-6 border-t border-slate-800 space-y-3">
+                        <!-- 差價顯示 -->
+                        <div class="bg-slate-950/80 border border-slate-800/80 rounded-xl p-4 flex items-center justify-between">
+                            <div>
+                                <p class="text-xs text-slate-400">每股風險差價 (1R 價差)</p>
+                                <p class="text-xs text-slate-500 mt-0.5" id="risk-percent">止蝕幅度: --%</p>
+                            </div>
+                            <div class="text-right">
+                                <span id="price-diff" class="text-xl font-bold font-mono text-rose-400">--</span>
+                            </div>
+                        </div>
+
+                        <!-- 建議買入股數 -->
+                        <div class="bg-emerald-950/20 border border-emerald-500/30 rounded-xl p-4 flex items-center justify-between">
+                            <div>
+                                <p class="text-xs text-emerald-300 font-medium">建議買入股數 (風險 ÷ 差價)</p>
+                                <p class="text-xs text-slate-400 mt-0.5" id="total-position-value">預計總投入資金: --</p>
+                            </div>
+                            <div class="text-right">
+                                <span id="share-count" class="text-2xl font-bold font-mono text-emerald-400">--</span>
+                                <span class="text-xs text-emerald-300 ml-1">股</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 使用小貼士 -->
+                <div class="bg-slate-900/50 border border-slate-800/60 rounded-2xl p-4 text-xs text-slate-400 space-y-1.5">
+                    <p class="font-medium text-slate-300 flex items-center gap-1.5">
+                        <i data-lucide="info" class="w-4 h-4 text-sky-400"></i>
+                        <span>計算說明：</span>
+                    </p>
+                    <p>• 系統自動支援 <strong>做多 (買入價 &gt; 止蝕價)</strong> 與 <strong>做空 (買入價 &lt; 止蝕價)</strong>。</p>
+                    <p>• 建議買入股數採無條件捨去取整數，確保實際虧損不超過設定的風險金額。</p>
+                </div>
+            </div>
+
+            <!-- 右側：1R ~ 10R 目標價位表 (佔 7 欄) -->
+            <div class="lg:col-span-7">
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl h-full flex flex-col">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
+                        <div>
+                            <h2 class="text-base font-semibold text-white flex items-center gap-2">
+                                <i data-lucide="target" class="w-4 h-4 text-emerald-400"></i>
+                                <span id="table-heading">3. 1R ~ 10R 目標股價與預期獲利</span>
+                            </h2>
+                            <p class="text-xs text-slate-400 mt-0.5">根據每股差價推算各階段風險回報比 (RRR) 目標價</p>
+                        </div>
+                    </div>
+
+                    <!-- 表格容器 (響應式支援) -->
+                    <div class="overflow-x-auto flex-1">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="border-b border-slate-800 text-xs font-medium text-slate-400">
+                                    <th class="py-3 px-3">倍數 (RRR)</th>
+                                    <th class="py-3 px-3 text-right">目標股價</th>
+                                    <th class="py-3 px-3 text-right">漲跌幅</th>
+                                    <th class="py-3 px-3 text-right">預期總獲利</th>
+                                </tr>
+                            </thead>
+                            <tbody id="r-table-body" class="divide-y divide-slate-800/60 text-sm font-mono">
+                                <!-- 由 JavaScript 動態生成 1R ~ 10R 資料 -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <script>
+        // 初始化 Lucide 圖示
+        lucide.createIcons();
+
+        // 取得 DOM 元素
+        const titleInput = document.getElementById('trade-title');
+        const entryInput = document.getElementById('entry-price');
+        const stopInput = document.getElementById('stop-price');
+        const riskInput = document.getElementById('risk-amount');
+
+        const directionBadge = document.getElementById('direction-badge');
+        const priceDiffEl = document.getElementById('price-diff');
+        const riskPercentEl = document.getElementById('risk-percent');
+        const shareCountEl = document.getElementById('share-count');
+        const totalPosEl = document.getElementById('total-position-value');
+        const tableHeadingEl = document.getElementById('table-heading');
+        const rTableBody = document.getElementById('r-table-body');
+
+        // 格式化數字（保留適當小數位數，避免浮點數誤差）
+        function formatPrice(num) {
+            if (isNaN(num) || !isFinite(num)) return '--';
+            // 若價格小於 10，顯示最多 4 位小數；否則顯示 2 位小數
+            const decimals = num < 10 ? 4 : 2;
+            return Number(num.toFixed(decimals)).toLocaleString('en-US', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: decimals
+            });
+        }
+
+        // 格式化貨幣
+        function formatCurrency(num) {
+            if (isNaN(num) || !isFinite(num)) return '--';
+            return '$' + Math.round(num).toLocaleString('en-US');
+        }
+
+        // 核心計算與畫面更新函式
+        function calculateRRR() {
+            try {
+                const title = titleInput.value.trim();
+                const entry = parseFloat(entryInput.value);
+                const stop = parseFloat(stopInput.value);
+                const riskAmount = parseFloat(riskInput.value);
+
+                // 更新右側標題
+                tableHeadingEl.textContent = title 
+                    ? `【${title}】1R ~ 10R 目標價` 
+                    : '3. 1R ~ 10R 目標股價與預期獲利';
+
+                // 檢查買入價與止蝕價是否有效
+                const hasValidPrices = !isNaN(entry) && !isNaN(stop) && entry > 0 && stop > 0 && entry !== stop;
+
+                if (!hasValidPrices) {
+                    directionBadge.textContent = entry === stop && entry > 0 ? '買入與止蝕相同' : '等待輸入';
+                    directionBadge.className = 'px-2.5 py-1 text-xs font-semibold rounded-lg bg-slate-800 text-slate-400';
+                    priceDiffEl.textContent = '--';
+                    riskPercentEl.textContent = '止蝕幅度: --%';
+                    shareCountEl.textContent = '--';
+                    totalPosEl.textContent = '預計總投入資金: --';
+                    renderEmptyTable();
+                    return;
+                }
+
+                // 判斷做多或做空
+                const isLong = entry > stop;
+                if (isLong) {
+                    directionBadge.textContent = '做多 (Long)';
+                    directionBadge.className = 'px-2.5 py-1 text-xs font-semibold rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20';
+                } else {
+                    directionBadge.textContent = '做空 (Short)';
+                    directionBadge.className = 'px-2.5 py-1 text-xs font-semibold rounded-lg bg-rose-500/10 text-rose-400 border border-rose-500/20';
+                }
+
+                // 2. 計算差價 (1R 價差)
+                const diff = Math.abs(entry - stop);
+                const stopPct = (diff / entry) * 100;
+
+                priceDiffEl.textContent = formatPrice(diff);
+                riskPercentEl.textContent = `止蝕幅度: ${stopPct.toFixed(2)}%`;
+
+                // 4. 計算買入股數 (風險金額 / 差價)
+                let exactShares = 0;
+                let wholeShares = 0;
+                const hasValidRisk = !isNaN(riskAmount) && riskAmount > 0;
+
+                if (hasValidRisk) {
+                    exactShares = riskAmount / diff;
+                    wholeShares = Math.floor(exactShares); // 無條件捨去確保不超額承擔風險
+                    const totalCost = wholeShares * entry;
+
+                    shareCountEl.textContent = wholeShares.toLocaleString('en-US');
+                    totalPosEl.textContent = `預計總投入資金: ${formatCurrency(totalCost)} (精確: ${exactShares.toFixed(1)}股)`;
+                } else {
+                    shareCountEl.textContent = '--';
+                    totalPosEl.textContent = '請輸入風險金額以計算股數';
+                }
+
+                // 3. 計算 1R ~ 10R 目標價位並渲染表格
+                let tableHTML = '';
+                for (let r = 1; r <= 10; r++) {
+                    // 做多往上加，做空往下減
+                    const targetPrice = isLong ? entry + (diff * r) : entry - (diff * r);
+                    const pctChange = ((targetPrice - entry) / entry) * 100;
+                    const expectedProfit = hasValidRisk ? (wholeShares * diff * r) : null;
+
+                    // 醒目標示 2R, 3R, 5R 等常見停利點
+                    const isHighlight = (r === 2 || r === 3 || r === 5);
+                    const rowBg = isHighlight ? 'bg-slate-800/40' : 'hover:bg-slate-800/20';
+                    const badgeColor = r >= 3 
+                        ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30' 
+                        : 'bg-sky-500/15 text-sky-400 border-sky-500/30';
+
+                    tableHTML += `
+                        <tr class="${rowBg} transition-colors">
+                            <td class="py-3 px-3">
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-bold border ${badgeColor}">
+                                    ${r}R
+                                </span>
+                            </td>
+                            <td class="py-3 px-3 text-right font-semibold text-white">
+                                ${targetPrice > 0 ? formatPrice(targetPrice) : '0.00 (歸零)'}
+                            </td>
+                            <td class="py-3 px-3 text-right text-xs ${isLong ? 'text-emerald-400' : 'text-rose-400'}">
+                                ${pctChange > 0 ? '+' : ''}${pctChange.toFixed(2)}%
+                            </td>
+                            <td class="py-3 px-3 text-right font-medium ${expectedProfit !== null ? 'text-emerald-300' : 'text-slate-600'}">
+                                ${expectedProfit !== null ? '+' + formatCurrency(expectedProfit) : '--'}
+                            </td>
+                        </tr>
+                    `;
+                }
+                rTableBody.innerHTML = tableHTML;
+
+            } catch (error) {
+                console.error('計算發生錯誤:', error);
+            }
+        }
+
+        // 渲染空白預設表格
+        function renderEmptyTable() {
+            let html = '';
+            for (let r = 1; r <= 10; r++) {
+                html += `
+                    <tr class="text-slate-600">
+                        <td class="py-3 px-3">
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium bg-slate-800/50 text-slate-500">
+                                ${r}R
+                            </span>
+                        </td>
+                        <td class="py-3 px-3 text-right">--</td>
+                        <td class="py-3 px-3 text-right">--%</td>
+                        <td class="py-3 px-3 text-right">--</td>
+                    </tr>
+                `;
+            }
+            rTableBody.innerHTML = html;
+        }
+
+        // 重置表單
+        function resetForm() {
+            titleInput.value = '';
+            entryInput.value = '';
+            stopInput.value = '';
+            riskInput.value = '';
+            calculateRRR();
+            showToast('已重置所有欄位');
+        }
+
+        // 複製計算結果摘要 (相容 iFrame 環境)
+        function copySummary() {
+            const entry = parseFloat(entryInput.value);
+            const stop = parseFloat(stopInput.value);
+            if (isNaN(entry) || isNaN(stop) || entry <= 0 || stop <= 0 || entry === stop) {
+                showToast('請先輸入有效的買入價與止蝕價');
+                return;
+            }
+
+            const title = titleInput.value.trim() || '未命名交易計畫';
+            const diff = Math.abs(entry - stop);
+            const isLong = entry > stop;
+            const riskAmount = parseFloat(riskInput.value);
+            const shares = (!isNaN(riskAmount) && riskAmount > 0) ? Math.floor(riskAmount / diff) : 0;
+
+            let summary = `📊 【${title}】RRR 交易計畫 (${isLong ? '做多' : '做空'})\n`;
+            summary += `• 買入價: ${formatPrice(entry)}\n`;
+            summary += `• 止蝕價: ${formatPrice(stop)}\n`;
+            summary += `• 1R 差價: ${formatPrice(diff)}\n`;
+            if (shares > 0) {
+                summary += `• 風險金額: $${riskAmount} ➔ 建議買入: ${shares} 股\n`;
+            }
+            summary += `------------------\n`;
+            for (let r = 1; r <= 10; r++) {
+                const target = isLong ? entry + (diff * r) : entry - (diff * r);
+                summary += `${r}R 目標價: ${formatPrice(target)}\n`;
+            }
+
+            // 建立隱藏 textarea 執行複製
+            const textArea = document.createElement('textarea');
+            textArea.value = summary;
+            document.body.appendChild(textArea);
+            textArea.select();
+            try {
+                document.execCommand('copy');
+                showToast('交易計畫已複製到剪貼簿！');
+            } catch (err) {
+                showToast('複製失敗，請手動選取複製');
+            }
+            document.body.removeChild(textArea);
+        }
+
+        // 將計算結果儲存為圖片下載到手機/電腦
+        async function saveAsImage() {
+            const entry = parseFloat(entryInput.value);
+            const stop = parseFloat(stopInput.value);
+            if (isNaN(entry) || isNaN(stop) || entry <= 0 || stop <= 0 || entry === stop) {
+                showToast('請先輸入有效的買入價與止蝕價');
+                return;
+            }
+
+            const btn = document.getElementById('save-img-btn');
+            const originalHTML = btn.innerHTML;
+            
+            try {
+                // 顯示處理中狀態
+                btn.disabled = true;
+                btn.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>產生中...</span>';
+                lucide.createIcons();
+
+                const captureElement = document.getElementById('capture-area');
+                
+                // 使用 html2canvas 截取計算區塊，2倍解析度確保手機 Retina 螢幕清晰
+                const canvas = await html2canvas(captureElement, {
+                    backgroundColor: '#020617',
+                    scale: 2,
+                    useCORS: true,
+                    logging: false
+                });
+
+                // 產生檔名 (以題目命名，過濾非法字元)
+                const rawTitle = titleInput.value.trim() || 'RRR交易計畫';
+                const safeTitle = rawTitle.replace(/[\\/:*?"<>|]/g, '_');
+                const fileName = `${safeTitle}_${new Date().toISOString().slice(0,10)}.png`;
+
+                // 轉換為圖片連結並觸發下載
+                const imageURL = canvas.toDataURL('image/png');
+                const downloadLink = document.createElement('a');
+                downloadLink.href = imageURL;
+                downloadLink.download = fileName;
+                document.body.appendChild(downloadLink);
+                downloadLink.click();
+                document.body.removeChild(downloadLink);
+
+                showToast('圖片已儲存！請查看手機下載資料夾或相簿');
+            } catch (error) {
+                console.error('儲存圖片失敗:', error);
+                showToast('圖片產生失敗，請稍後再試');
+            } finally {
+                // 恢復按鈕狀態
+                btn.disabled = false;
+                btn.innerHTML = originalHTML;
+                lucide.createIcons();
+            }
+        }
+
+        // 顯示提示訊息
+        let toastTimeout;
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toast-msg');
+            toastMsg.textContent = message;
+            
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 2500);
+        }
+
+        // 綁定即時輸入事件
+        [titleInput, entryInput, stopInput, riskInput].forEach(input => {
+            input.addEventListener('input', calculateRRR);
+        });
+
+        // 初始載入預設渲染
+        renderEmptyTable();
+    </script>
+</body>
+</html>
