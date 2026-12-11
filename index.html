@@ -12,15 +12,19 @@
     <script src="https://unpkg.com/lucide@latest"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: { extend: { fontFamily: { sans: ['Inter', 'Noto Sans TC', 'sans-serif'] } } }
-        };
+        if (typeof tailwind !== 'undefined') {
+            tailwind.config = {
+                darkMode: 'class',
+                theme: { extend: { fontFamily: { sans: ['Inter', 'Noto Sans TC', 'sans-serif'] } } }
+            };
+        }
     </script>
     <style>
+        /* 隱藏數字輸入框預設上下箭頭 */
         input[type=number]::-webkit-inner-spin-button,
         input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
         input[type=number] { -moz-appearance: textfield; }
+        /* 深色模式日期選擇器與防 iOS 寬度溢出 */
         input[type="date"] {
             color-scheme: dark;
             -webkit-appearance: none;
@@ -37,7 +41,7 @@
 </head>
 <body class="bg-slate-950 text-slate-100 font-sans antialiased min-h-screen pb-12 selection:bg-emerald-500/30 selection:text-emerald-200">
 
-    <!-- 頂部導覽列 -->
+    <!-- ==================== 頂部導覽列 ==================== -->
     <header class="sticky top-0 z-40 bg-slate-950/90 backdrop-blur-md border-b border-slate-800/80">
         <div class="max-w-5xl mx-auto px-3 sm:px-6 py-2.5 space-y-2.5">
             <!-- 第一行：品牌標題 + 紀錄與重置 -->
@@ -144,7 +148,7 @@
         </div>
     </div>
 
-    <!-- 主內容區 (截圖範圍) -->
+    <!-- ==================== 主內容區 (截圖範圍) ==================== -->
     <main id="capture-area" class="max-w-5xl mx-auto px-3 sm:px-6 pt-4 bg-slate-950">
 
         <!-- ==================== 頁面 1：R計算 ==================== -->
@@ -413,11 +417,12 @@
 
         <!-- ==================== 頁面 3：市況 ==================== -->
         <div id="page-market" class="hidden space-y-4">
+            <!-- 1. 日期（美盤開市前～美盤收市後） -->
             <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl">
                 <div class="flex items-center justify-between gap-2 mb-1.5">
                     <label for="market-date" class="text-xs font-semibold text-white flex items-center gap-1.5">
                         <i data-lucide="calendar" class="w-4 h-4 text-sky-400"></i>
-                        <span>日期（美盤開市前）</span>
+                        <span>日期（美盤開市前～美盤收市後）</span>
                     </label>
                     <button id="market-today-btn" type="button" data-hide-on-export="true"
                         class="px-2.5 py-0.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-sky-300 text-[11px] font-semibold transition-all active:scale-95">今天</button>
@@ -426,11 +431,12 @@
                     class="w-full min-w-0 bg-slate-950 border border-slate-700/80 focus:border-sky-500 rounded-xl px-3.5 py-2 text-sm font-semibold text-white outline-none">
             </div>
 
+            <!-- 2. 大市氣氛（美盤開市前） & 大市睇法 -->
             <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl space-y-3">
                 <div class="flex items-center justify-between gap-2">
                     <h2 class="text-sm font-semibold text-white flex items-center gap-2">
                         <i data-lucide="activity" class="w-4 h-4 text-emerald-400"></i>
-                        <span>大市氣氛</span>
+                        <span>大市氣氛（美盤開市前）</span>
                     </h2>
                     <span id="market-mood-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-800 text-slate-400 border border-slate-700">未選擇</span>
                 </div>
@@ -456,11 +462,12 @@
                 </div>
             </div>
 
+            <!-- 3. 今天交易（美盤收市後） -->
             <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl space-y-3">
                 <div class="flex items-center justify-between gap-2">
                     <h2 class="text-sm font-semibold text-white flex items-center gap-2">
                         <i data-lucide="candlestick-chart" class="w-4 h-4 text-sky-400"></i>
-                        <span>今天交易</span>
+                        <span>今天交易（美盤收市後）</span>
                     </h2>
                     <span id="market-trade-count-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-800 text-slate-300 border border-slate-700">共 1 組</span>
                 </div>
@@ -472,10 +479,11 @@
                 </button>
             </div>
 
+            <!-- 4. 檢討（美盤收市後） -->
             <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl space-y-2.5">
                 <h2 class="text-sm font-semibold text-white flex items-center gap-2">
                     <i data-lucide="lightbulb" class="w-4 h-4 text-amber-400"></i>
-                    <span>總結 / 學習</span>
+                    <span>檢討（美盤收市後）</span>
                 </h2>
                 <textarea id="market-summary-note" rows="3" placeholder="記錄今日交易總結、心態檢討或學到的市場重點..."
                     class="w-full bg-slate-950 border border-slate-700/80 focus:border-amber-500 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-white placeholder-slate-600 outline-none resize-none"></textarea>
@@ -604,6 +612,7 @@
         const $$ = (sel, root = document) => root.querySelectorAll(sel);
         const esc = (s) => String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
         const cloneObj = (obj) => JSON.parse(JSON.stringify(obj));
+        const refreshIcons = () => { if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons(); };
 
         const HKD_TO_USD = 0.13;
         const MAX_ITEMS = 10;
@@ -644,7 +653,7 @@
             const icon = $('toast-icon');
             icon.setAttribute('data-lucide', isError ? 'alert-circle' : 'check-circle-2');
             icon.className = `w-4 h-4 shrink-0 ${isError ? 'text-rose-400' : 'text-emerald-400'}`;
-            lucide.createIcons();
+            refreshIcons();
             const toast = $('toast');
             toast.classList.remove('opacity-0', 'translate-y-2');
             toast.classList.add('opacity-100', 'translate-y-0');
@@ -1055,7 +1064,7 @@
             $('add-exit-trade-btn').classList.toggle('cursor-not-allowed', maxed);
             $('add-exit-trade-text').textContent = maxed ? `已達交易上限 (${MAX_ITEMS}/${MAX_ITEMS})` : `新增交易 (${exitTrades.length}/${MAX_ITEMS})`;
 
-            lucide.createIcons();
+            refreshIcons();
             calcExit();
         }
 
@@ -1292,7 +1301,7 @@
             $('add-market-trade-btn').classList.toggle('opacity-40', maxed);
             $('add-market-trade-btn').classList.toggle('cursor-not-allowed', maxed);
             $('add-market-trade-text').textContent = maxed ? `已達交易上限 (${MAX_ITEMS}/${MAX_ITEMS})` : `新增今天交易 (${marketTrades.length}/${MAX_ITEMS})`;
-            lucide.createIcons();
+            refreshIcons();
         }
 
         $('market-trades-container').addEventListener('input', (e) => {
@@ -1345,7 +1354,7 @@
             $('add-avg-row-btn').classList.toggle('opacity-40', maxed);
             $('add-avg-row-btn').classList.toggle('cursor-not-allowed', maxed);
             $('add-avg-btn-text').textContent = maxed ? `已達上限 (${MAX_ITEMS}/${MAX_ITEMS})` : `新增第 ${avgRows.length + 1} 注 (${avgRows.length}/${MAX_ITEMS})`;
-            lucide.createIcons();
+            refreshIcons();
             calcAvg();
         }
 
@@ -1501,11 +1510,19 @@
                 calcEntry('keep');
             } else if (tab === 'exit') {
                 $('exit-title').value = d.title || '';
-                exitTrades = Array.isArray(d.trades) && d.trades.length ? cloneObj(d.trades) : [{
+                const rawTrades = Array.isArray(d.trades) && d.trades.length ? cloneObj(d.trades) : [{
                     entry: d.entry || '', stop: d.stop || '', totalShares: d.totalShares || '',
                     buyDate: d.buyDate || '', sellDate: d.sellDate || '',
                     sellRows: Array.isArray(d.sellRows) && d.sellRows.length ? cloneObj(d.sellRows) : [emptySell()]
                 }];
+                exitTrades = rawTrades.map(t => ({
+                    entry: t.entry || '',
+                    stop: t.stop || '',
+                    totalShares: t.totalShares || '',
+                    buyDate: t.buyDate || '',
+                    sellDate: t.sellDate || '',
+                    sellRows: Array.isArray(t.sellRows) && t.sellRows.length ? t.sellRows : [emptySell()]
+                }));
                 $('exit-market-note').value = d.marketNote || '';
                 $('exit-entry-note').value = d.entryNote || d.strategyNote || '';
                 $('exit-exit-note').value = d.exitNote || '';
@@ -1575,7 +1592,7 @@
                         class="w-6 h-6 rounded-lg bg-slate-900 hover:bg-rose-500/20 text-slate-500 hover:text-rose-400 flex items-center justify-center shrink-0"><i data-lucide="trash-2" class="w-3 h-3"></i></button>
                 </div>
             `).join('') : '<div class="py-6 text-center text-xs text-slate-500">暫無儲存紀錄，按右上角「儲存目前紀錄」或重置時會自動備份。</div>';
-            lucide.createIcons();
+            refreshIcons();
         }
 
         $('history-list-container').addEventListener('click', (e) => {
@@ -1665,15 +1682,15 @@
                     if ($(id).value.trim()) txt += `\n${lbl}：${$(id).value.trim()}`;
                 });
             } else if (activeTab === 'market') {
-                txt = `📅 【${$('market-date').value || '未填日期'}（美盤開市前）】市況與交易日誌\n大市氣氛：${marketMood || '未選擇'}\n`;
+                txt = `📅 【${$('market-date').value || '未填日期'}（美盤開市前～美盤收市後）】市況與交易日誌\n大市氣氛（美盤開市前）：${marketMood || '未選擇'}\n`;
                 if ($('market-mood-note').value.trim()) txt += `氣氛觀察：${$('market-mood-note').value.trim()}\n`;
                 if ($('market-outlook-note').value.trim()) txt += `大市睇法：${$('market-outlook-note').value.trim()}\n`;
-                txt += `--------------------------\n`;
+                txt += `--------------------------\n今天交易（美盤收市後）：\n`;
                 const valid = marketTrades.filter(t => t.stock.trim() || t.result.trim() || t.note.trim());
                 txt += valid.length
                     ? valid.map((t, i) => `#${i + 1} 股票：${t.stock.trim() || '--'} | 結果：${t.result.trim() || '--'}${t.note.trim() ? `\n   筆記：${t.note.trim()}` : ''}`).join('\n')
-                    : '今天交易：暫無紀錄';
-                if ($('market-summary-note').value.trim()) txt += `\n--------------------------\n💡 總結 / 學習：${$('market-summary-note').value.trim()}`;
+                    : '暫無紀錄';
+                if ($('market-summary-note').value.trim()) txt += `\n--------------------------\n💡 檢討（美盤收市後）：${$('market-summary-note').value.trim()}`;
             } else {
                 if ($('avg-current-price').textContent === '--') return showToast('請先輸入至少一注有效的買入價與股數', true);
                 const title = $('avg-title').value.trim();
@@ -1714,7 +1731,7 @@
             const btn = $('save-img-btn'), orig = btn.innerHTML;
             btn.disabled = true;
             btn.innerHTML = '<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i><span>產生中...</span>';
-            lucide.createIcons();
+            refreshIcons();
 
             try {
                 const canvas = await html2canvas($('capture-area'), {
@@ -1730,7 +1747,6 @@
                         area.querySelectorAll('[data-hide-on-export="true"]').forEach(el => { el.style.display = 'none'; });
 
                         if (activeTab === 'exit') {
-                            // 隱藏空白交易單元與空白賣出列
                             area.querySelectorAll('.exit-trade-card').forEach((card, ti) => {
                                 const t = exitTrades[ti];
                                 if (ti > 0 && t && !t.entry && !t.stop && !t.totalShares) { card.style.display = 'none'; return; }
@@ -1738,7 +1754,6 @@
                                     if (si > 0 && t && !t.sellRows[si]?.price && !t.sellRows[si]?.shares) sc.style.display = 'none';
                                 });
                             });
-                            // 隱藏空白檢討筆記欄目，若 4 項皆空則隱藏整張卡片
                             const notes = ['market', 'entry', 'exit', 'summary'].map(k => {
                                 const filled = (area.querySelector(`#exit-${k}-note`)?.value.trim() || '') !== '';
                                 if (!filled) { const box = area.querySelector(`#exit-${k}-box`); if (box) box.style.display = 'none'; }
@@ -1798,7 +1813,7 @@
             } finally {
                 btn.disabled = false;
                 btn.innerHTML = orig;
-                lucide.createIcons();
+                refreshIcons();
             }
         });
 
@@ -1810,7 +1825,7 @@
         if (savedDrafts.market) restoreState('market', savedDrafts.market); else { $('market-date').value = todayISO(); updateMoodUI(); renderMarketTrades(); }
         if (savedDrafts.avg) restoreState('avg', savedDrafts.avg); else renderAvgRows();
         renderHistoryUI();
-        lucide.createIcons();
+        refreshIcons();
     </script>
 </body>
 </html>
